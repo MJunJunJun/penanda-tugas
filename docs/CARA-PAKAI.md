@@ -26,6 +26,8 @@ Saran awal: PDF dengan **Pertanyaan materi kelas** dan **Siap menjelaskan lisan*
 
 Simpan kedua file. Website tidak menyimpannya, dan ciri penanda dibuat acak setiap kali.
 
+Periksa cirinya sebelum dipakai. Kalau dekat dengan kehidupan siswa, misalnya "pasar ikan" di daerah pesisir, klik **Buat ulang teks**.
+
 ## 3. Kumpulkan jawaban
 
 - Minta PDF, Word (.docx), atau .txt, bukan foto atau hasil scan.

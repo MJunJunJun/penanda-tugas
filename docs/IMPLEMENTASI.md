@@ -1,7 +1,7 @@
 # Panduan implementasi
 
 Saat ini website cocok dipakai satu guru di laptopnya sendiri. Belum pernah dicoba dengan jawaban siswa asli,
-jadi mulai dari kecil.
+jadi mulai dari kecil. Baca juga [simulasi satu kelas](SIMULASI-KELAS.md) untuk melihat kesalahan yang bisa terjadi.
 
 ## Tahap 1: uji coba satu guru, satu kelas
 
@@ -56,7 +56,7 @@ Bagian ini **belum dibuat**. Semua syarat berikut perlu selesai sebelum alamatny
 - [ ] Proses pengolahan file dipisah dan diberi batas waktu serta memori, karena file upload bisa rusak atau berbahaya
 - [ ] Log tidak memuat isi jawaban atau nama siswa
 - [ ] Tes dengan beberapa guru sekaligus. Saat ini file diproses satu per satu, jadi pengguna lain akan antre
-- [ ] Lisensi PyMuPDF (AGPL atau komersial) dan lisensi project sudah diputuskan
+- [ ] Tautan kode sumber di bawah halaman mengarah ke versi yang benar-benar dipasang (syarat AGPL)
 - [ ] Ada orang yang bertanggung jawab memperbarui server dan menerima laporan masalah
 
 ## Perawatan

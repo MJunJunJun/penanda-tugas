@@ -14,6 +14,7 @@ soal ketergantungan pada AI, bukan menghukum otomatis.
 |---|---|
 | [Cara pakai](docs/CARA-PAKAI.md) | Langkah untuk guru, dari membuat tugas sampai membaca hasil |
 | [Implementasi](docs/IMPLEMENTASI.md) | Uji coba di kelas, aturan pakai, privasi, dan syarat sebelum dipasang online |
+| [Simulasi satu kelas](docs/SIMULASI-KELAS.md) | Dua puluh siswa karangan: mana yang tepat, lolos, dan salah curiga |
 | [Hasil tes ke AI](docs/HASIL-TES.md) | Catatan tes ke Gemini, ChatGPT, dan Claude, termasuk yang gagal |
 
 ## Pasang di laptop
@@ -49,5 +50,8 @@ Isi `text` di `syarat.py` dibaca siswa, jadi jangan menyebut penanda di situ.
 
 ## Lisensi
 
-Lisensi untuk repo ini belum ditentukan. Project ini memakai PyMuPDF, yang berlisensi AGPL atau komersial.
-Baca syaratnya sebelum menyebarkan atau memasang versi online.
+Copyright (C) 2026 MJunJunJun. Dilisensikan dengan [GNU AGPL v3](LICENSE).
+
+Singkatnya, kamu boleh memakai, mengubah, dan membagikannya. Kalau kamu membagikan versi yang diubah atau memasangnya sebagai
+website untuk orang lain, sediakan juga kode sumbernya dengan lisensi yang sama. Ringkasan ini tidak menggantikan isi lisensi.
+Project ini memakai PyMuPDF, yang juga tersedia dengan lisensi AGPL v3.

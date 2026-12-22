@@ -114,3 +114,13 @@ def test_copied_assignment_text_is_not_highlighted():
     file, text = tugas()
     s = cek([("a.txt", text + "\n" + JUJUR)], soal=file).json()["siswa"][0]
     assert all(not p["jenis"] for p in s["bagian"])
+
+
+def test_class_simulation_matches_report():
+    folder = pathlib.Path(__file__).parent / "contoh"
+    soal = (folder / "uji-pesan" / "tugas-1.docx").read_bytes()
+    r = cek([(p.name, p.read_bytes()) for p in (folder / "simulasi-kelas").iterdir()], soal=soal)
+    hasil = {n.split(" ")[0]: j for n, j in jumlah(r).items()}
+    assert {n: j for n, j in hasil.items() if j} == {
+        "Adit": 3, "Bela": 3, "Candra": 3, "Dimas": 2, "Nanda": 2, "Hana": 1, "Intan": 1}
+    assert len(hasil) == 19 and [g["nama"][:4] for g in r.json()["gagal"]] == ["Raka"]
