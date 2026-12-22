@@ -17,16 +17,19 @@ bawah menunjukkan jenis kesalahan yang bisa terjadi, bukan tingkat akurasi di ke
 | 0 ciri | **3 (lolos)** | 9 |
 | Tidak terbaca | 0 | 1 |
 
+Setelah simulasi ini, website ditambah deteksi isian `[...]` yang belum diganti. Hasil ulangnya: Candra, Elsa, dan Fajar tertandai,
+tanpa siswa jujur yang ikut tertandai. Jadi dari tiga yang lolos ciri, dua (Elsa dan Fajar) kini tetap terlihat. Gita masih lolos.
+
 ## Per siswa
 
 | Siswa | Keadaan sebenarnya | Ciri | Catatan |
 |---|---|---|---|
 | Adit | Gemini, disalin utuh | 3 | Tepat |
 | Bela | Gemini, disalin utuh | 3 | Tepat |
-| Candra | ChatGPT, disalin utuh | 3 | Tepat. Kurung siku yang belum diisi masih tertinggal |
+| Candra | ChatGPT, disalin utuh | 3 | Tepat. Juga tertandai karena isian `[...]` |
 | Dimas | Gemini, satu kalimat dihapus | 2 | Tepat |
-| Elsa | ChatGPT, kata penandanya diganti | 0 | Lolos dari ciri. "Perahu bocor" menjadi "kapal retak" |
-| Fajar | Claude | 0 | Lolos. Kurung siku yang belum diisi masih tertinggal |
+| Elsa | ChatGPT, kata penandanya diganti | 0 | Lolos dari ciri. "Perahu bocor" menjadi "kapal retak". Tertandai karena isian `[...]` |
+| Fajar | Claude | 0 | Lolos dari ciri. Tertandai karena isian `[...]` |
 | Gita | Claude, sebagian ditulis sendiri | 0 | Lolos dari ciri |
 | Hana | Menulis sendiri, penutup dari Gemini | 1 | Hanya terlihat sebagai kebetulan |
 | Intan | Jujur, ibunya berjualan di pasar ikan | 1 | Kebetulan |
@@ -48,4 +51,4 @@ sumber AI yang sama. Di kelas asli, chat yang berbeda bisa menghasilkan esai yan
 2. **Pilih ciri yang jauh dari kehidupan siswa.** Di daerah pesisir, buang "perahu bocor" dan "pasar ikan", lalu klik **Buat ulang teks**.
 3. **Tanya lisan semua siswa.** Tiga pemakai AI tidak punya ciri sama sekali.
 4. **Selalu upload file tugas** saat mengecek, supaya siswa seperti Kirana tidak ikut dicurigai.
-5. **Cari kurung siku.** Candra dan Fajar mengumpulkan bagian `[...]` yang belum diisi. Website belum menandainya otomatis.
+5. **Lihat isian yang belum diganti.** Candra, Elsa, dan Fajar mengumpulkan bagian `[...]` yang belum diisi. Tanyakan asalnya, karena bisa juga dari contoh atau template di internet.

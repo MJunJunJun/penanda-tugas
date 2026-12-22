@@ -52,10 +52,12 @@ Periksa cirinya sebelum dipakai. Kalau dekat dengan kehidupan siswa, misalnya "p
 | 3 ciri | Petunjuk kuat bahwa file soal diproses AI | Ajak bicara, dengarkan penjelasannya |
 
 - Stabilo **kuning**: ciri penanda. Stabilo **biru**: kalimat yang sama dengan siswa lain.
+  Stabilo **merah muda**: isian yang belum diganti.
 - Kalimat yang sama bisa berasal dari kerja kelompok atau sumber yang sama.
 - Kunci **materi kelas** dicocokkan sendiri oleh guru. Jawaban yang tidak cocok bisa berarti dikarang AI,
   tapi bisa juga siswa lupa, salah paham, atau tidak hadir.
-- Tanda kurung siku yang belum diisi, misalnya `[isi tempat pengamatan]`, sering tertinggal dari jawaban AI.
+- Isian yang belum diganti, misalnya `[isi tempat pengamatan]`, sering tertinggal dari jawaban AI. Bisa juga dari template lain,
+  jadi tanyakan dulu. Rujukan seperti `[1]` tidak ditandai, dan isian dari file tugas diabaikan kalau file tugasnya di-upload.
 
 ## 6. Bicara dengan siswa
 

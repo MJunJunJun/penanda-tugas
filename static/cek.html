@@ -34,7 +34,7 @@
     <section class="card hasil"><h2>Ringkasan</h2><div id="ringkasan"></div></section>
     <section class="card hasil"><h2>Jawaban per siswa</h2>
       <p class="hint">1 ciri bisa kebetulan, 2 layak ditanya, 3 petunjuk kuat. Ini bukan bukti: baca kutipannya dan ajak siswa bicara dulu.</p>
-      <p class="hint">Klik nama siswa untuk membuka jawabannya. <mark class="ciri">Ciri penanda</mark> <mark class="mirip">Sama dengan siswa lain</mark><br>
+      <p class="hint">Klik nama siswa untuk membuka jawabannya. <mark class="ciri">Ciri penanda</mark> <mark class="mirip">Sama dengan siswa lain</mark> <mark class="kosong">Isian yang belum diganti</mark><br>
         Bagian tanpa stabilo belum tentu bebas AI.</p>
       <div id="siswa"></div></section>
     <section class="card hasil"><h2>Kalimat yang sama</h2>
@@ -67,7 +67,8 @@ function ringkas(d, pakaiCiri) {
   const kembar = [...new Set(d.mirip.flatMap(m => [m.a, m.b]))].map(nama);
   const grup = [
     ...(pakaiCiri ? [['Terindikasi kuat memakai AI', pilih(n => n > 2), true], ['Layak ditanya', pilih(n => n === 2)],
-      ['Belum ada petunjuk cukup', pilih(n => n < 2)]] : []),
+      ['Belum ada petunjuk cukup', d.siswa.filter(s => s.jumlah < 2 && !s.kosong.length).map(s => nama(s.nama) + ' (' + s.jumlah + ' ciri)')]] : []),
+    ['Isian "[...]" belum diganti, layak ditanya', d.siswa.filter(s => s.kosong.length).map(s => nama(s.nama) + ' (' + s.kosong.length + ' isian)')],
     ['Punya kalimat yang sama dengan siswa lain', kembar],
     ['Tidak bisa dibaca, cek manual', d.gagal.map(g => nama(g.nama))]];
   $('ringkasan').replaceChildren(el('p', (d.siswa.length + d.gagal.length) + ' file diperiksa.'),
@@ -82,9 +83,10 @@ function tampil(d, pakaiCiri) {
   ringkas(d, pakaiCiri);
   isi('siswa', d.siswa.map(s => {
     const mirip = s.bagian.some(b => b.jenis === 'mirip') || d.mirip.some(m => m.a === s.nama || m.b === s.nama);
-    const status = [pakaiCiri && (STATUS[s.jumlah] || s.jumlah + ' ciri, petunjuk kuat'), mirip && 'ada kalimat yang sama'];
+    const status = [pakaiCiri && (STATUS[s.jumlah] || s.jumlah + ' ciri, petunjuk kuat'), s.kosong.length && 'isian belum diganti', mirip && 'ada kalimat yang sama'];
     const b = blok(s.nama, status.filter(Boolean).join('; '), s.jumlah > 2, s.ciri.map(c => [c.ciri,
       c.ada ? (c.terpisah ? 'kata-katanya terpisah, baca konteksnya. ' : '') + '"' + c.kutipan + '"' : 'tidak ada']));
+    s.kosong.forEach(k => { const l = el('li'); l.append(el('b', 'Isian belum diganti: '), k); b.querySelector('ul').append(l); });
     const teks = el('div', '', 'jawaban');
     s.bagian.forEach(p => teks.append(p.jenis ? el('mark', p.teks, p.jenis) : p.teks));
     b.append(teks); return b;

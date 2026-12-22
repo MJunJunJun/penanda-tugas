@@ -123,4 +123,20 @@ def test_class_simulation_matches_report():
     hasil = {n.split(" ")[0]: j for n, j in jumlah(r).items()}
     assert {n: j for n, j in hasil.items() if j} == {
         "Adit": 3, "Bela": 3, "Candra": 3, "Dimas": 2, "Nanda": 2, "Hana": 1, "Intan": 1}
+    assert {s["nama"].split(" ")[0] for s in r.json()["siswa"] if s["kosong"]} == {"Candra", "Elsa", "Fajar"}
     assert len(hasil) == 19 and [g["nama"][:4] for g in r.json()["gagal"]] == ["Raka"]
+
+
+@pytest.mark.parametrize("teks,ada", [
+    ("Saya mengamati di [isi nama tempat] kemarin.", True), ("Pada [hari, tanggal dan\nwaktu] saya duduk.", True),
+    ("[Isi di sini, sekitar 100 kata: ceritakan kasusnya.]", True), ("Menurut Soekanto [1] dan [2, 3].", False),
+    ("Interaksi adalah hubungan [Soekanto, 2010].", False), ("Katanya [sic] begitu [...] lalu pergi.", False)])
+def test_unfilled_placeholders(teks, ada):
+    s = cek([("a.txt", teks + " " + JUJUR)]).json()["siswa"][0]
+    assert bool(s["kosong"]) == ada == any(b["jenis"] == "kosong" for b in s["bagian"])
+
+
+def test_placeholder_from_assignment_is_ignored():
+    soal = word.sisipkan(SOAL, None, ["Pengamatan dilakukan di [tulis nama tempat dan waktu di sini] oleh siswa."])
+    isi = "Pengamatan dilakukan di [tulis nama tempat dan waktu di sini] oleh siswa. " + JUJUR
+    assert cek([("a.txt", isi)], soal=soal).json()["siswa"][0]["kosong"] == []

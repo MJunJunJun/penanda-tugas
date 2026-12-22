@@ -53,3 +53,4 @@ nav a[aria-current] { color:var(--ink); border-bottom:3px solid var(--accent) }
 mark { color:#1c2b33; padding:1px 3px; border-radius:3px }
 mark.ciri { background:#ffe45c }
 mark.mirip { background:#bfe3ff; border-bottom:2px dashed #2b6f9e }
+mark.kosong { background:#ffd0c2; outline:1px solid #b5472a }

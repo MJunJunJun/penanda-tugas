@@ -15,6 +15,10 @@ JENDELA = 25  # kata-kata satu ciri boleh terpisah sejauh ini
 N = 5  # panjang minimal potongan yang dianggap sama
 MIN_KATA_SAMA = 15
 _KATA = re.compile(r"\w+")
+# Isian yang lupa diganti, misalnya "[isi nama tempat]". Rujukan seperti "[1]" atau "[Soekanto, 2010]" tidak termasuk.
+_KURUNG = re.compile(r"\[([^\[\]]{3,500})\]")
+_ISIAN = re.compile(r"\b(isi|isikan|tulis|tuliskan|sebutkan|ceritakan|jelaskan|masukkan|tambahkan|lengkapi|sesuaikan|nama|kelas|"
+                    r"hari|tanggal|waktu|jam|pukul|tempat|lokasi|misalnya|satu kalimat|insert|your)\b", re.I)
 _JAM = re.compile(r"(?<![\d.,:])([01]?\d|2[0-3])[.:]([0-5]\d)(?![\d]|[.,:]\d)")
 
 
@@ -62,7 +66,7 @@ class _Jawaban:
 
     def tandai(self, i: int, j: int, jenis: str) -> None:
         for k in range(i, j + 1):
-            if self.kata[k] is not None and self.tanda[k] != "ciri":
+            if self.kata[k] is not None and self.tanda[k] not in ("ciri", "kosong"):
                 self.tanda[k] = jenis
 
     def bagian(self) -> list[dict]:
@@ -117,6 +121,17 @@ def _cari_ciri(j: _Jawaban, ciri: str) -> dict:
         j.tandai(*terbaik, "ciri")
         return {"ciri": ciri, "ada": True, "terpisah": True, "kutipan": j.kutip(*terbaik)}
     return {"ciri": ciri, "ada": False, "terpisah": False, "kutipan": ""}
+
+
+def _isian_kosong(j: _Jawaban) -> list[str]:
+    hasil = []
+    for m in _KURUNG.finditer(j.teks):
+        kata = [i for i, (a, b) in enumerate(j.posisi) if a >= m.start() and b <= m.end()]
+        # Kurung siku yang berasal dari soal bukan isian siswa.
+        if _ISIAN.search(m[1]) and any(j.kata[i] is not None for i in kata):
+            j.tandai(kata[0], kata[-1], "kosong")
+            hasil.append(" ".join(m[0].split()))
+    return hasil
 
 
 def _rentang(j: _Jawaban, sama: set) -> list[tuple[int, int]]:
@@ -187,7 +202,7 @@ def periksa(files: list[tuple[str, bytes]], ciri: list[str], soal: tuple[str, by
             jawaban.append(_Jawaban(nama, baca(asli, data), potongan_soal))
         except PdfError as e:
             gagal.append({"nama": nama, "alasan": str(e)})
-    siswa = [{"nama": j.nama, "ciri": [_cari_ciri(j, c) for c in ciri]} for j in jawaban]
+    siswa = [{"nama": j.nama, "ciri": [_cari_ciri(j, c) for c in ciri], "kosong": _isian_kosong(j)} for j in jawaban]
     for s in siswa:
         s["jumlah"] = sum(c["ada"] for c in s["ciri"])
     mirip = [k for a, b in combinations(jawaban, 2) if (k := _kesamaan(a, b))]
