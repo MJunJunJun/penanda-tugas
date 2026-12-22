@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cek Jawaban - Penanda Tugas</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main>
+  <nav aria-label="Menu utama"><a href="/">Buat tugas</a><a href="/cek" aria-current="page">Cek jawaban</a></nav>
+  <h1>Cek Jawaban</h1>
+  <p class="lead">Upload semua jawaban siswa sekaligus. Website mencari ciri penanda dan bagian yang sama antar siswa.</p>
+  <form class="card" id="form">
+    <div class="field">
+      <label for="files">Jawaban siswa</label>
+      <input type="file" id="files" name="files" accept=".pdf,.docx,.txt" multiple required>
+      <p class="hint">PDF, Word .docx, atau .txt. Maksimal 60 file dan total 60 MB. Pakai nama siswa sebagai nama file.</p>
+    </div>
+    <div class="field">
+      <label for="ciri">Ciri yang dicari</label>
+      <input type="text" id="ciri" name="ciri" placeholder="Contoh: perahu bocor, pasar ikan, peluit kayu">
+      <p class="hint">Salin dari lembar guru dan pisahkan dengan koma. Kosongkan kalau hanya mau membandingkan antar siswa.</p>
+    </div>
+    <div class="field">
+      <label for="soal">File tugas yang dibagikan ke siswa (disarankan)</label>
+      <input type="file" id="soal" name="soal" accept=".pdf,.docx,.txt">
+      <p class="hint">Supaya kalimat soal dan pesan tersembunyi yang ikut tersalin tidak dihitung sebagai ciri.</p>
+    </div>
+    <button class="primary" id="go">Cek jawaban</button>
+    <p id="msg" role="alert"></p>
+  </form>
+  <div id="hasil" aria-live="polite" hidden>
+    <section class="card hasil"><h2>Ringkasan</h2><div id="ringkasan"></div></section>
+    <section class="card hasil"><h2>Jawaban per siswa</h2>
+      <p class="hint">1 ciri bisa kebetulan, 2 layak ditanya, 3 petunjuk kuat. Ini bukan bukti: baca kutipannya dan ajak siswa bicara dulu.</p>
+      <p class="hint">Klik nama siswa untuk membuka jawabannya. <mark class="ciri">Ciri penanda</mark> <mark class="mirip">Sama dengan siswa lain</mark><br>
+        Bagian tanpa stabilo belum tentu bebas AI.</p>
+      <div id="siswa"></div></section>
+    <section class="card hasil"><h2>Kalimat yang sama</h2>
+      <p class="hint">Bisa juga karena mengutip sumber yang sama atau kerja kelompok.</p>
+      <div id="mirip"></div></section>
+    <section class="card hasil"><h2>Jam kejadian yang sama</h2>
+      <p class="hint">Cek apakah ceritanya juga sama. Jam yang umum, seperti jam masuk sekolah, wajar muncul berulang.</p>
+      <div id="jam"></div></section>
+    <section class="card hasil" id="gbox"><h2>File yang tidak bisa dibaca</h2><div id="gagal"></div></section>
+  </div>
+  <p class="hint hasil">File diproses sementara dan tidak disimpan di server.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const STATUS = ['Tidak ada ciri', '1 ciri, bisa kebetulan', '2 ciri, layak ditanya'];
+
+function blok(judul, status, kuat, baris) {
+  const d = el('details', '', 'siswa'), s = el('summary', judul), u = el('ul');
+  if (status) s.append(' ', el('span', '(' + status + ')', 'status' + (kuat ? ' kuat' : '')));
+  baris.forEach(b => { const l = el('li'); if (b[0]) l.append(el('b', b[0] + ': ')); l.append(b[1]); u.append(l); });
+  d.append(s, u); return d;
+}
+const isi = (id, list, kosong) => $(id).replaceChildren(...(list.length ? list : [el('p', kosong)]));
+
+function ringkas(d, pakaiCiri) {
+  const nama = n => n.replace(/\.(pdf|docx|txt)(?= \(\d+\)$|$)/i, '');
+  const pilih = f => d.siswa.filter(s => f(s.jumlah)).map(s => nama(s.nama) + ' (' + s.jumlah + ' ciri)');
+  const kembar = [...new Set(d.mirip.flatMap(m => [m.a, m.b]))].map(nama);
+  const grup = [
+    ...(pakaiCiri ? [['Terindikasi kuat memakai AI', pilih(n => n > 2), true], ['Layak ditanya', pilih(n => n === 2)],
+      ['Belum ada petunjuk cukup', pilih(n => n < 2)]] : []),
+    ['Punya kalimat yang sama dengan siswa lain', kembar],
+    ['Tidak bisa dibaca, cek manual', d.gagal.map(g => nama(g.nama))]];
+  $('ringkasan').replaceChildren(el('p', (d.siswa.length + d.gagal.length) + ' file diperiksa.'),
+    ...grup.filter(g => g[1].length || g[2]).map(([judul, list, kuat]) => {
+      const b = el('div', '', 'siswa'), u = el('ul');
+      b.append(el('b', judul + ': ' + list.length + ' siswa', kuat && list.length ? 'status kuat' : ''), u);
+      list.forEach(n => u.append(el('li', n))); return b;
+    }), el('p', 'Indikasi ini bukan bukti, dan website tidak bisa tahu alat AI mana yang dipakai.', 'hint'));
+}
+
+function tampil(d, pakaiCiri) {
+  ringkas(d, pakaiCiri);
+  isi('siswa', d.siswa.map(s => {
+    const mirip = s.bagian.some(b => b.jenis === 'mirip') || d.mirip.some(m => m.a === s.nama || m.b === s.nama);
+    const status = [pakaiCiri && (STATUS[s.jumlah] || s.jumlah + ' ciri, petunjuk kuat'), mirip && 'ada kalimat yang sama'];
+    const b = blok(s.nama, status.filter(Boolean).join('; '), s.jumlah > 2, s.ciri.map(c => [c.ciri,
+      c.ada ? (c.terpisah ? 'kata-katanya terpisah, baca konteksnya. ' : '') + '"' + c.kutipan + '"' : 'tidak ada']));
+    const teks = el('div', '', 'jawaban');
+    s.bagian.forEach(p => teks.append(p.jenis ? el('mark', p.teks, p.jenis) : p.teks));
+    b.append(teks); return b;
+  }), 'Tidak ada jawaban yang bisa dibaca.');
+  isi('mirip', d.mirip.map(m => blok(m.a + ' dan ' + m.b, m.kata + ' kata sama', false, m.kutipan.map(k => ['', '"' + k + '"']))), 'Tidak ada kalimat yang sama.');
+  isi('jam', d.jam.map(j => blok('Jam ' + j.jam, j.siswa.length + ' siswa', false, j.siswa.map(s => [s.nama, '"' + s.kutipan + '"']))), 'Tidak ada jam yang sama.');
+  $('gbox').hidden = !d.gagal.length;
+  isi('gagal', d.gagal.map(g => el('p', g.nama + ': ' + g.alasan)), '');
+  $('hasil').hidden = false;
+}
+$('form').oninput = () => { $('hasil').hidden = true; $('msg').textContent = ''; };
+$('form').onsubmit = async ev => {
+  ev.preventDefault(); $('msg').textContent = ''; $('hasil').hidden = true;
+  const body = new FormData($('form')), pakaiCiri = !!$('ciri').value.trim(), controls = [...$('form').elements];
+  if (!$('soal').files.length) body.delete('soal');
+  controls.forEach(c => c.disabled = true); $('go').textContent = 'Memeriksa...';
+  try {
+    const r = await fetch('/api/cek', {method: 'POST', body});
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal memeriksa jawaban.');
+    tampil(d, pakaiCiri);
+  } catch (e) { $('msg').textContent = e instanceof TypeError ? 'Server tidak bisa dihubungi.' : e.message; }
+  controls.forEach(c => c.disabled = false); $('go').textContent = 'Cek jawaban';
+};
+</script>
+</body>
+</html>

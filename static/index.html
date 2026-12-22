@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penanda Tugas</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main>
+  <nav aria-label="Menu utama"><a href="/" aria-current="page">Buat tugas</a><a href="/cek">Cek jawaban</a></nav>
+  <h1>Penanda Tugas</h1>
+  <p class="lead">Upload tugas esai (PDF atau Word), pilih syaratnya, lalu download file untuk siswa dan lembar cek untuk guru.</p>
+  <fieldset class="tabs-wrap">
+    <legend>Mata pelajaran</legend>
+    <div class="tabs" id="mapel"></div>
+  </fieldset>
+  <div class="grid">
+    <form class="card" id="form">
+      <div class="field">
+        <label for="file">File tugas (PDF atau Word)</label>
+        <input type="file" id="file" name="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required>
+        <p class="hint">Maksimal 20 MB. PDF maksimal 100 halaman. Kalau pesan tersembunyi dipakai, pilih Word: di tes kami Gemini membacanya di Word, tapi tidak di PDF.</p>
+      </div>
+      <div class="field">
+        <label for="topik">Topik tugas (opsional)</label>
+        <input type="text" id="topik" maxlength="100" placeholder="Contoh: urbanisasi">
+        <p class="hint">Isi dengan topik yang benar-benar ada di soal. Dipakai di syarat dan penanda.</p>
+      </div>
+      <fieldset class="field">
+        <legend>Syarat yang terlihat siswa</legend>
+        <p class="hint">Dicetak sebagai halaman tambahan di akhir file.</p>
+        <div id="syarat"></div>
+      </fieldset>
+      <div class="field">
+        <label class="check"><input type="checkbox" id="marker" name="marker" value="true" checked><span><b>Tambah pesan tersembunyi untuk AI</b></span></label>
+        <p class="hint">Tidak terlihat di halaman dan hanya tercatat di lembar guru. Di tes kami dengan file Word, Gemini dan ChatGPT mengikuti penanda, sedangkan Claude menolak dan memberi tahu siswa. Pembimbing baru terbukti di Gemini. Di Word, siswa bisa menemukannya dengan Ctrl+A.</p>
+      </div>
+      <fieldset id="mbox" class="mbox">
+      <fieldset class="field">
+        <legend>Mode</legend>
+        <label class="mode"><input type="radio" name="mode" value="penanda" checked><span><b>Penanda</b><br>Mendeteksi. AI diminta memakai tiga ciri khas yang bisa dicari guru di jawaban.</span></label>
+        <label class="mode"><input type="radio" name="mode" value="pembimbing"><span><b>Pembimbing</b><br>Mencegah. AI diminta memberi pertanyaan pemandu, bukan menuliskan esainya.</span></label>
+      </fieldset>
+      <div class="field">
+        <label for="text">Teks tersembunyi</label>
+        <textarea id="text" name="text" maxlength="600" required></textarea>
+        <p class="hint">Boleh diedit. Pakai permintaan yang wajar, karena fakta palsu membuat AI curiga.</p>
+      </div>
+      <div class="field" id="kbox">
+        <label for="keywords">Ciri yang dicari guru</label>
+        <input type="text" id="keywords" name="keywords" required>
+        <p class="hint">Pisahkan dengan koma. Harus ada di teks tersembunyi.</p>
+      </div>
+        <button type="button" id="shuffle">Buat ulang teks</button>
+      </fieldset>
+      <div class="actions">
+        <button class="primary" id="go">Buat file</button>
+      </div>
+      <p id="msg" role="alert"></p>
+    </form>
+    <section class="card" aria-live="polite">
+      <h2 id="rtitle">Hasil</h2>
+      <p id="empty">Preview dan tombol download muncul di sini.</p>
+      <div id="result" hidden>
+        <div class="actions">
+          <a class="dl primary" id="dlpdf">Download file siswa</a>
+          <a class="dl" id="dlkey">Download lembar guru</a>
+        </div>
+        <p class="hint" id="info"></p>
+        <div id="previews"></div>
+      </div>
+      <div class="note">
+        <p>Hasil cek adalah petunjuk, bukan bukti tunggal. Ajak siswa bicara sebelum mengambil keputusan.</p>
+        <p>Untuk siswa yang memakai pembaca layar, buat versi tanpa pesan tersembunyi.</p>
+        <p>File diproses sementara dan tidak disimpan di server.</p>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const mode = () => document.querySelector('[name=mode]:checked').value;
+const mapel = () => document.querySelector('[name=mapel]:checked').value;
+let urls = [], seq = 0, edited = false, editedS = false, pending = false, last = {};
+
+function reset() {
+  $('result').hidden = true; $('empty').hidden = false; $('msg').textContent = '';
+  urls.forEach(URL.revokeObjectURL); urls = [];
+}
+function showSyarat(list) {
+  const old = {}, kunciLama = $('kunci-kelas')?.value || '';
+  document.querySelectorAll('#syarat input').forEach(i => old[i.value] = i.checked);
+  $('syarat').replaceChildren(...list.flatMap(s => {
+    const l = document.createElement('label'), i = document.createElement('input'), t = document.createElement('span'), a = document.createElement('textarea');
+    l.className = 'check'; t.textContent = s.label;
+    Object.assign(i, {type: 'checkbox', value: s.id, checked: old[s.id] ?? ['khusus', 'lisan'].includes(s.id)});
+    Object.assign(a, {value: s.text, maxLength: 600, required: true, id: 'syarat-' + s.id});
+    a.setAttribute('aria-label', 'Isi syarat: ' + s.label);
+    const isi = [a];
+    if (s.butuh_kunci) {
+      const k = document.createElement('textarea'), h = document.createElement('p');
+      Object.assign(k, {value: kunciLama, maxLength: 600, required: true, id: 'kunci-' + s.id,
+        placeholder: 'Kunci: kasus apa yang dibahas dan apa kesimpulannya?'});
+      k.setAttribute('aria-label', 'Kunci jawaban, hanya untuk guru'); k.oninput = reset;
+      h.className = 'hint'; h.textContent = 'Kunci hanya masuk lembar guru. Jangan tulis isi kasusnya di pertanyaan, supaya AI tidak bisa menebaknya. Beri tahu siswa yang tidak hadir secara langsung.';
+      isi.push(k, h);
+    }
+    const sync = () => isi.forEach(x => x.hidden = x.disabled = !i.checked);
+    i.onchange = () => { sync(); reset(); };
+    a.oninput = () => { editedS = true; reset(); };
+    sync(); l.append(i, t); return [l, ...isi];
+  }));
+}
+// semua=true: mapel atau topik berubah, jadi syarat ikut diganti. false: penanda saja.
+async function loadTemplate(semua) {
+  const mine = ++seq;
+  reset();
+  try {
+    const r = await fetch('/api/template?' + new URLSearchParams({mode: mode(), mapel: mapel(), topik: $('topik').value}));
+    if (!r.ok) throw 0;
+    const t = await r.json();
+    if (mine !== seq) return;
+    $('text').value = t.text; $('keywords').value = t.keywords.join(', ');
+    $('kbox').hidden = $('keywords').disabled = mode() === 'pembimbing';
+    edited = false;
+    if (semua || pending) { showSyarat(t.syarat); editedS = pending = false; }
+    last = {mode: mode(), mapel: mapel(), topik: $('topik').value};
+  } catch { if (mine === seq) $('msg').textContent = 'Gagal mengambil template. Cek koneksi ke server.'; }
+}
+function changeTemplate(semua) {
+  if (!(edited || semua && editedS) || confirm('Teks yang sudah diedit akan diganti. Lanjut?')) {
+    pending ||= semua;
+    return loadTemplate(semua);
+  }
+  document.querySelector(`[name=mode][value=${last.mode}]`).checked = true;
+  document.querySelector(`[name=mapel][value=${last.mapel}]`).checked = true;
+  $('topik').value = last.topik;
+}
+async function start() {
+  try {
+    const r = await fetch('/api/mapel');
+    if (!r.ok) throw 0;
+    for (const m of await r.json()) {
+      const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span');
+      Object.assign(i, {type: 'radio', name: 'mapel', value: m.id, checked: m.id === 'umum', onchange: () => changeTemplate(true)});
+      i.setAttribute('form', 'form');
+      s.textContent = m.label; l.append(i, s); $('mapel').append(l);
+    }
+  } catch { $('msg').textContent = 'Gagal mengambil daftar mata pelajaran. Muat ulang halaman.'; return; }
+  loadTemplate(true);
+}
+const PDF = 'application/pdf', WORD = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+function link(el, b64, name, type) {
+  const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], {type}));
+  urls.push(url); el.href = url; el.download = name;
+}
+document.querySelectorAll('[name=mode]').forEach(e => e.onchange = () => changeTemplate(false));
+$('shuffle').onclick = () => changeTemplate(false);
+$('topik').onchange = () => changeTemplate(true);
+$('marker').onchange = () => { $('mbox').disabled = !$('marker').checked; reset(); };
+['text','keywords'].forEach(id => $(id).addEventListener('input', () => edited = true));
+['file','text','keywords'].forEach(id => $(id).addEventListener('input', reset));
+$('form').onsubmit = async ev => {
+  ev.preventDefault(); reset();
+  const body = new FormData($('form')), file = $('file').files[0];
+  body.set('syarat', JSON.stringify([...document.querySelectorAll('#syarat input:checked')].map(i => ({id: i.value, text: $('syarat-' + i.value).value, kunci: $('kunci-' + i.value)?.value || ''}))));
+  const controls = [...$('form').elements].filter(c => !c.disabled);
+  controls.forEach(c => c.disabled = true); $('go').textContent = 'Memproses...';
+  try {
+    const r = await fetch('/api/process', {method:'POST', body});
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal memproses file.');
+    const dasar = file.name.replace(/\.[^.]*$/, '');
+    link($('dlpdf'), d.file, dasar + '.' + d.ext, d.ext === 'docx' ? WORD : PDF);
+    link($('dlkey'), d.key, 'LEMBAR GURU - ' + dasar + '.pdf', PDF);
+    $('previews').replaceChildren(...d.previews.map((p, n) => Object.assign(new Image(), {
+      src: 'data:image/png;base64,' + p, alt: n ? 'Preview halaman syarat' : 'Preview halaman pertama PDF siswa'})));
+    $('info').textContent = (d.ext === 'docx' ? 'Isi soal sudah dicek tidak berubah. Preview belum tersedia untuk Word, jadi buka filenya sebelum dibagikan.' : 'Tampilan halaman soal sudah dicek sama dengan aslinya.') +
+      (d.lokasi ? ' Pesan tersembunyi ada ' + d.lokasi + '.' : ' Tanpa pesan tersembunyi.') +
+      (d.lokasi && d.scanned ? ' PDF ini hasil scan, jadi pesannya lebih mungkin terlewat oleh AI.' : '');
+    $('result').hidden = false; $('empty').hidden = true;
+  } catch (e) { $('msg').textContent = e instanceof TypeError ? 'Server tidak bisa dihubungi.' : e.message; }
+  controls.forEach(c => c.disabled = false); $('go').textContent = 'Buat file';
+};
+start();
+</script>
+</body>
+</html>
